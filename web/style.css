@@ -221,7 +221,11 @@ dialog h2{font-size:1.5rem;line-height:1.2;margin-bottom:8px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;border-bottom:1px solid var(--line);cursor:pointer}
 .opt input{width:24px;height:24px;flex:none;accent-color:var(--pen)}
 .opt select{min-height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--page);padding:0 8px}
-#settings form{margin-top:24px}
+#move{width:100%;margin-top:20px}
+#settings form{margin-top:8px}
+.transfer{display:grid;gap:12px}
+.transfer input{width:100%;min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--page)}
+.transfer .note{margin:0}
 #settings form .btn{width:100%}
 /* Garis maskot berwarna tinta, jadi di mode gelap ia berdiri di atas kertas. */
 :root[data-theme=dark] :is(#mascot,#pop-art>svg:first-child){background:#e9e7e0;border-radius:12px}

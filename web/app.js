@@ -897,6 +897,75 @@ function drawBanners() {
     banner('#tanding', `<div class="duel"><svg viewBox="-54 -26 108 56"><g transform="translate(-25 2) scale(6)">${CAT}</g><g transform="translate(25 2) scale(6)">${CAT.replace('#ff8a3c', '#8d95a5')}</g></svg></div>`, 'Tanding', '2 sampai 4 pemain, soal sama, adu cepat'));
 }
 
+/* ---------- Lanjut di perangkat lain ---------- */
+/* Kemajuan ditulis di dalam tautan, di belakang tanda #, jadi tidak pernah terkirim ke server. */
+const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const RECORDS = ORDER.flatMap((g) => GAMES[g].levels.map((_, i) => `${g}:${i}`));
+const checksum = (text) => [...text].reduce((sum, ch) => (sum * 31 + ch.charCodeAt()) % 46656, 7).toString(36).padStart(3, '0');
+
+function packProgress() {
+  const { career, days, done, records, settings } = store;
+  let stars = '';
+  for (let level = 1; level <= LEVELS; level += 3) stars += DIGITS[starsOf(level) * 16 + starsOf(level + 1) * 4 + starsOf(level + 2)];
+  const numbers = [career.open, career.start, days.count, settings.wear + 1, ...ORDER.map((g) => done[g]?.total ?? 0), ...RECORDS.map((k) => Math.round(records[k] ?? 0))];
+  const text = `1.${stars.replace(/A+$/, '')}.${numbers.map((n) => n.toString(36)).join('.')}`;
+  return `${text}.${checksum(text)}`;
+}
+
+/* Kosong bila tautan terpotong atau rusak. */
+function unpackProgress(code) {
+  const cut = code.lastIndexOf('.'), text = code.slice(0, cut);
+  const [version, stars, ...rest] = text.split('.'), numbers = rest.map((n) => parseInt(n, 36));
+  if (version !== '1' || code.slice(cut + 1) !== checksum(text) || numbers.length !== 7 + RECORDS.length || !numbers.every((n) => n >= 0 && n < 1e9) || !/^[\w-]{0,167}$/.test(stars)) return null;
+  const got = { stars: {}, open: Math.max(1, Math.min(numbers[0], LEVELS)), start: Math.min(numbers[1], LEVELS), days: numbers[2], wear: numbers[3] - 1, done: numbers.slice(4, 7), records: numbers.slice(7) };
+  [...stars].forEach((ch, i) => [16, 4, 1].forEach((unit, k) => {
+    const n = Math.floor(DIGITS.indexOf(ch) / unit) % 4, level = i * 3 + k + 1;
+    if (n && level <= LEVELS) got.stars[level] = n;
+  }));
+  return got;
+}
+
+/* Yang terbaik dari kedua perangkat dipakai, jadi tidak ada yang berkurang. */
+function mergeProgress(got) {
+  const { career, days, done, records, settings } = store;
+  for (const [level, n] of Object.entries(got.stars)) career.stars[level] = Math.max(n, starsOf(level));
+  career.open = Math.max(career.open, got.open);
+  career.start ||= got.start;
+  days.count = Math.max(days.count, got.days);
+  ORDER.forEach((g, i) => { if (got.done[i]) done[g] = { last: '', ...done[g], total: Math.max(done[g]?.total ?? 0, got.done[i]) }; });
+  RECORDS.forEach((k, i) => { if (got.records[i]) records[k] = Math.min(records[k] ?? Infinity, got.records[i]); });
+  const won = ACCESSORIES.filter((a) => finished() >= a.need).length;
+  settings.wear = Math.min(Math.max(settings.wear, got.wear), won - 1);
+  save();
+}
+
+function shareProgress() {
+  $('#settings').close();
+  const link = `${location.origin}/#lanjut-${packProgress()}`;
+  const field = el('input', { readOnly: true, value: link, onclick: (e) => e.target.select() });
+  field.setAttribute('aria-label', 'Tautan kemajuan');
+  const send = el('button', { className: 'btn main', textContent: navigator.share ? 'Kirim tautan' : 'Salin tautan', onclick: async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: 'Kemajuan Petak', url: link });
+      else { await navigator.clipboard.writeText(link); send.textContent = 'Tersalin'; }
+    } catch (e) { if (e.name !== 'AbortError') { field.select(); send.textContent = 'Salin manual'; } }
+  } });
+  const local = /^(localhost|127\.|\[::1\])/.test(location.host);
+  popup('Lanjut di perangkat lain', el('div', { className: 'transfer' },
+    el('p', { textContent: 'Kirim tautan ini ke dirimu sendiri, lalu buka di HP atau komputer lain. Simpan juga sebagai cadangan' }), field, send,
+    el('p', { className: 'note', textContent: local ? 'Tautan ini hanya bisa dibuka di komputer ini' : 'Isinya kemajuan sampai saat ini. Setelah main lagi, buat tautan baru' })), [['Tutup']]);
+  $('#pop-actions .btn').classList.remove('main');
+}
+
+function resumeProgress(code) {
+  history.replaceState(null, '', location.pathname); // Muat ulang halaman tidak menawarkan lagi.
+  const got = unpackProgress(code);
+  if (!got) return popup('Tautan tidak lengkap', 'Salin ulang seluruh tautan dari perangkat lamamu', [['Tutup']]);
+  const levels = Object.keys(got.stars).length, stars = Object.values(got.stars).reduce((a, b) => a + b, 0);
+  popup('Lanjutkan permainanmu di sini?', `${levels} level selesai, ${stars} bintang${finished() ? '. Digabung dengan kemajuan di perangkat ini, yang terbaik dipakai' : ''}`,
+    [['Lanjutkan', () => { mergeProgress(got); location.hash = 'petualangan'; }], ['Batal']], mascot('happy'));
+}
+
 /* ---------- Tanding ---------- */
 const ANIMALS = ['Kucing', 'Gajah', 'Panda', 'Kelinci', 'Komodo', 'Penyu', 'Rusa', 'Beruang', 'Merak', 'Lumba', 'Badak', 'Kancil'];
 const MOODS = ['Ceria', 'Cerdik', 'Santai', 'Gembira', 'Tangkas', 'Ramah', 'Teliti', 'Berani'];
@@ -1271,10 +1340,12 @@ function go(first) {
     drawHome();
   }
   if (first !== true) $('main:not([hidden]) h1').focus();
+  if (id.startsWith('lanjut-')) resumeProgress(id.slice(7));
 }
 
 const ACTIONS = {
   mulaiDari: chooseStart,
+  pindah: shareProgress,
   settings: () => $('#settings').showModal(),
   help: () => popup('Cara main', el('ul', {}, ...GAMES[page].help.map((t) => el('li', { textContent: t }))), [['Tutup']]),
   hint: () => { if (cur && !cur.done) {

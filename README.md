@@ -112,4 +112,4 @@ Setiap pengunjung dibatasi sekitar 40 permintaan per detik. Alamatnya dibaca dar
 | `web/` | Tampilan (HTML, CSS, JavaScript); ditanam ke dalam program saat dikompilasi |
 
 Untuk menambah tema kata, tambahkan baris di `THEMES` pada `src/words.rs`, lalu jalankan `cargo test`.
-Kemajuan bermain disimpan di browser masing-masing perangkat.
+Kemajuan bermain disimpan di browser masing-masing perangkat. Untuk melanjutkan di perangkat lain, buka Pengaturan lalu **Lanjut di perangkat lain**. Kemajuan ditulis di dalam tautannya sendiri, jadi tidak disimpan di server.
