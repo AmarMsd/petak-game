@@ -1,0 +1,20 @@
+# Hasil kompilasi Rust
+/target/
+
+# Alat bantu lokal, bukan bagian dari game (unslop punya repositori sendiri)
+/unslop/
+/.claude/
+
+# Rahasia dan pengaturan server
+.env
+.env.*
+*.pem
+*.key
+/.cloudflared/
+
+# Berkas sistem, editor, dan catatan
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.log

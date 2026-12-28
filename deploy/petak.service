@@ -1,0 +1,28 @@
+[Unit]
+Description=Petak, game teka-teki
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/petak --no-open --port 7878
+Restart=always
+RestartSec=2
+
+# Program ini tidak menulis berkas apa pun, jadi haknya dibuat sesempit mungkin.
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+MemoryMax=256M
+TasksMax=300
+
+[Install]
+WantedBy=multi-user.target

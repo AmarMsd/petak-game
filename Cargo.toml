@@ -1,0 +1,11 @@
+[package]
+name = "petak"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Game Sudoku, cari kata, dan labirin"
+
+[dependencies]
+
+[profile.release]
+strip = true

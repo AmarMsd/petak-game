@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Petak</title>
+<meta name="description" content="Sudoku, cari kata, dan labirin. Main sendiri atau lawan teman.">
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-page="home">
+
+<main id="home">
+  <div class="top">
+    <b>Petak</b>
+    <button class="btn quiet" data-act="settings">Pengaturan</button>
+  </div>
+  <header class="hero">
+    <div>
+      <h1 tabindex="-1">Sudoku, cari kata, dan labirin</h1>
+      <p class="lead" id="lead">500 level untuk dimainkan sendiri, atau adu cepat dengan teman</p>
+      <div class="row">
+        <a class="btn main" id="start" href="#petualangan">Mulai Petualangan</a>
+      </div>
+    </div>
+    <div id="sheet" aria-hidden="true"></div>
+  </header>
+  <nav class="banners" id="banners" aria-label="Pilih cara bermain"></nav>
+  <h2 class="sub">Main bebas</h2>
+  <nav class="card list" id="tiles" aria-label="Pilih permainan"></nav>
+</main>
+
+<main id="peta" hidden>
+  <header class="bar">
+    <a class="btn quiet" href="#">Beranda</a>
+    <h1 tabindex="-1">Petualangan</h1>
+    <button class="btn quiet" data-act="mulaiDari">Level awal</button>
+  </header>
+  <div class="trip">
+    <div class="info">
+      <section id="trip-info"></section>
+      <div class="reward"><button id="mascot" type="button"></button><p id="gift"></p></div>
+    </div>
+    <section class="world" id="world" aria-label="Peta level"></section>
+  </div>
+</main>
+
+<main id="tanding" hidden>
+  <header class="bar">
+    <a class="btn quiet" href="#">Beranda</a>
+    <h1 tabindex="-1">Tanding</h1>
+  </header>
+  <div id="arena"></div>
+</main>
+
+<main id="game" hidden>
+  <header class="bar">
+    <a class="btn quiet" id="back" href="#">Beranda</a>
+    <h1 id="title" tabindex="-1"></h1>
+    <span id="timer" hidden></span>
+    <button class="btn quiet" data-act="help">Cara main</button>
+    <button class="btn quiet" data-act="settings">Pengaturan</button>
+  </header>
+  <div class="play">
+    <div class="levels" id="levels" role="group" aria-label="Tingkat kesulitan"></div>
+    <div id="panel" hidden></div>
+    <div class="stage"><div id="board"></div></div>
+    <div class="side">
+      <div class="guide">
+        <div id="buddy" aria-hidden="true"></div>
+        <p id="status" role="status"></p>
+        <div id="progress"></div>
+      </div>
+      <div id="controls"></div>
+      <div class="row">
+        <button class="btn" data-act="hint">Petunjuk</button>
+        <button class="btn" data-act="new">Soal baru</button>
+        <button class="btn" data-act="ulang">Ulang</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<dialog id="settings" aria-labelledby="set-title">
+  <h2 id="set-title">Pengaturan</h2>
+  <label class="opt"><span>Tulisan besar</span><input type="checkbox" id="opt-big"></label>
+  <label class="opt"><span>Suara</span><input type="checkbox" id="opt-sound"></label>
+  <label class="opt"><span>Tampilkan waktu</span><input type="checkbox" id="opt-timer"></label>
+  <label class="opt"><span>Tandai isian Sudoku yang salah</span><input type="checkbox" id="opt-errors"></label>
+  <label class="opt"><span>Tema</span>
+    <select id="opt-theme"><option value="auto">Ikuti perangkat</option><option value="light">Terang</option><option value="dark">Gelap</option></select>
+  </label>
+  <form method="dialog"><button class="btn main">Selesai</button></form>
+</dialog>
+
+<dialog id="popup" aria-labelledby="pop-title">
+  <div id="pop-art" aria-hidden="true"></div>
+  <h2 id="pop-title"></h2>
+  <div id="pop-text"></div>
+  <div class="row" id="pop-actions"></div>
+  <div id="confetti" aria-hidden="true"></div>
+</dialog>
+
+<noscript>Aktifkan JavaScript untuk bermain</noscript>
+<script src="/app.js"></script>
+</body>
+</html>
