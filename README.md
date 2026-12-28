@@ -1,6 +1,6 @@
 # Petak
 
-Game Sudoku, cari kata, dan labirin. Bisa dimainkan sendiri atau lawan teman.
+Game Sudoku, Crossmath, cari kata, dan labirin. Bisa dimainkan sendiri atau lawan teman.
 Dibuat dengan Rust tanpa pustaka tambahan. Tampilannya dibuka di browser dan bisa dimainkan tanpa internet.
 
 ## Menjalankan
@@ -28,6 +28,8 @@ Lalu buka alamat yang muncul di layar. Pilihan ini membuat game bisa dibuka siap
 - **Petualangan**: 500 level dalam 20 dunia. Nomor level yang sama selalu memberi soal yang sama.
 - **Tanding**: 2 sampai 4 pemain mengerjakan soal yang sama. Buat ruang lalu bagikan kodenya, cari lawan, atau lawan robot.
 - **Main bebas**: pilih permainan dan tingkatnya sendiri.
+
+Crossmath ada di Main bebas dan Tanding, belum di Petualangan.
 
 ### Tanding lewat internet
 
@@ -101,11 +103,12 @@ Setiap pengunjung dibatasi sekitar 40 permintaan per detik. Alamatnya dibaca dar
 | Berkas | Isi |
 | --- | --- |
 | `src/sudoku.rs` | Pembuat Sudoku; setiap soal punya tepat satu jawaban |
+| `src/cross.rs` | Pembuat Crossmath; setiap soal punya tepat satu jawaban |
 | `src/words.rs` | Daftar kata per tema dan pembuat papan Cari Kata |
 | `src/maze.rs` | Pembuat labirin dan penghitung rute terpendek |
 | `src/career.rs` | 500 level Petualangan dan lengkung kesulitannya |
 | `src/versus.rs` | Ruang dan aturan Tanding |
-| `src/puzzle.rs` | Wadah bersama ketiga permainan dan pemeriksa jawaban |
+| `src/puzzle.rs` | Wadah bersama semua permainan dan pemeriksa jawaban |
 | `src/limit.rs` | Pembatas permintaan per pengunjung |
 | `src/main.rs` | Server kecil |
 | `deploy/` | Layanan systemd dan skrip pasang untuk server Linux |

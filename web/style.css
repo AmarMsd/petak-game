@@ -178,6 +178,19 @@ a.node:hover{background:#e8e6e0}
 .pad .btn::after{content:attr(data-left);position:absolute;top:4px;right:8px;font-size:.8125rem;line-height:1;color:var(--muted)}
 .pad svg{width:28px;height:28px}
 
+/* Crossmath: soal tercetak, kotak kosong diisi bolpoin */
+.mat{background:var(--page);padding:4px;gap:2px}
+.mat .cell{border-radius:6px;font-size:calc(var(--cell)*.42);font-variant-numeric:tabular-nums}
+.mat .given{background:var(--raised);font-weight:600}
+.mat .sign{color:var(--text-2)}
+.mat .blank{background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--pen)}
+.mat .peer{background:var(--pen-soft)}
+.mat .bad{color:var(--bad);background:var(--bad-soft)}
+.mat .sel{background:var(--pen-mid);box-shadow:inset 0 0 0 2px var(--pen)}
+.mat .glow::before{content:"";position:absolute;inset:0;border-radius:6px;background:var(--pen-mid);opacity:0;animation:glow 1s var(--ease)}
+.tiles.pad{grid-template-columns:repeat(auto-fill,minmax(56px,1fr))}
+.tiles .btn{min-height:48px;padding:0;font-size:1.25rem}
+
 /* Cari Kata: kata yang ketemu dilingkari bolpoin */
 .kata{touch-action:none;cursor:crosshair}
 .kata .cell{font-size:calc(var(--cell)*.5);cursor:inherit;touch-action:none}
@@ -258,6 +271,7 @@ dialog h2{font-size:1.5rem;line-height:1.2;margin-bottom:8px}
   #status{min-height:40px;line-height:1.25}
   .pad{grid-template-columns:repeat(auto-fit,minmax(52px,1fr))}
   .pad .btn{padding:0;min-height:48px}
+  .tiles.pad{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
   .words{grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px;font-size:1rem}
   .says{grid-template-columns:repeat(4,minmax(0,1fr))}
   .trip{grid-template-columns:minmax(0,1fr);gap:24px}

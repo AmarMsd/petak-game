@@ -56,6 +56,13 @@ const art = {
     return `<rect x="55" y="15" width="130" height="130" rx="10" fill="#fff" stroke="${INK}" stroke-width="4"/><path d="M87.5 15v130M152.5 15v130M55 47.5h130M55 112.5h130" stroke="#b9c1d6" stroke-width="2"/><path d="M120 15v130M55 80h130" stroke="${INK}" stroke-width="4"/>` +
       v.map((n, i) => n ? `<g transform="translate(${60.5 + i % 4 * 32.5} ${20.5 + (i >> 2) * 32.5}) scale(.9)">${shape(n).replace('<svg', '<svg width="24" height="24"')}</g>` : '').join('');
   },
+  crossmath: () => {
+    const cells = ['3', '+', '4', '=', '7', '+', '', '', '', '−', '5', '', '', '', '2', '=', '', '', '', '=', '8', '−', '3', '=', '5'];
+    return `<rect x="55" y="15" width="130" height="130" rx="10" fill="#fff" stroke="${INK}" stroke-width="4"/>` + cells.map((c, i) => {
+      const x = 58 + i % 5 * 25, y = 18 + Math.floor(i / 5) * 25, pen = i === 2 || i === 20;
+      return c && `<rect x="${x}" y="${y}" width="24" height="24" rx="4" fill="${pen ? '#1f4fb5' : '#eceae4'}" fill-opacity="${pen ? .16 : 1}"/><text x="${x + 12}" y="${y + 18}" font-size="17" font-weight="700" text-anchor="middle" fill="${pen ? '#1f4fb5' : INK}">${c}</text>`;
+    }).join('');
+  },
   kata: () => {
     const rows = ['KSUBI', 'AEMTO', 'NGLAR', 'BAPEK', 'IRUNS'];
     return `<rect x="55" y="15" width="130" height="130" rx="10" fill="#fff" stroke="${INK}" stroke-width="4"/><rect x="84" y="19" width="22" height="122" rx="11" fill="#1f4fb5" fill-opacity=".1" stroke="#1f4fb5" stroke-width="4"/><g font-size="17" font-weight="800" fill="${INK}" text-anchor="middle">` +
@@ -661,7 +668,159 @@ const rute = {
   },
 };
 
-const GAMES = { sudoku, kata, rute };
+/* ---------- Crossmath ---------- */
+const crossmath = {
+  title: 'Crossmath', about: 'Isi angka sampai semua hitungan mendatar dan menurun benar',
+  levels: ['Mudah', 'Sedang', 'Sulit'],
+  help: ['Isi kotak kosong sampai semua hitungan benar, mendatar dan menurun', 'Ketuk kotak kosong, lalu pilih angka di bawah papan', 'Setiap angka hanya bisa dipakai sebanyak yang tersedia', 'Mulai dari hitungan yang tinggal punya satu kotak kosong', 'Papan ketik: panah, angka, Backspace, Ctrl+Z untuk urungkan'],
+  start: (p) => ({ v: p.solution.map(() => 0), sel: 0, undo: [] }),
+  touched: () => cur.v.some(Boolean),
+  progress: () => cur.v.filter(Boolean).length / cur.v.length,
+  answer: () => cur.v,
+  count: () => [cur.v.filter((v, i) => v && (v === cur.p.solution[i] || !showErrors())).length, cur.v.length],
+  draw() {
+    const { n, cells, pool } = cur.p;
+    this.spots = cells.flatMap((c, i) => c === '?' ? [i] : []);
+    // Tanda = di baris genap milik hitungan mendatar, sisanya menurun.
+    this.lines = cells.flatMap((c, i) => {
+      const step = Math.floor(i / n) % 2 ? n : 1;
+      return c === '=' ? [[i - 3 * step, i - step, i + step]] : [];
+    });
+    const grid = el('div', { className: 'grid mat' });
+    grid.style.setProperty('--n', n);
+    grid.append(...cells.map((c, i) => {
+      if (c !== '?') return el('span', { className: `cell${!c ? ' void' : /\d/.test(c) ? ' given' : ' sign'}`, textContent: c });
+      const k = this.spots.indexOf(i);
+      return el('button', { className: 'cell blank', onclick: () => { cur.sel = k; this.paint(); } });
+    }));
+    board.replaceChildren(grid);
+
+    this.tiles = [...pool].sort((a, b) => a - b);
+    controls.replaceChildren(
+      el('div', { className: 'pad tiles', role: 'group', ariaLabel: 'Angka tersedia' }, ...this.tiles.map((v) => el('button', { className: 'btn', textContent: v, onclick: () => this.put(v) }))),
+      el('div', { className: 'row' },
+        el('button', { className: 'btn', textContent: 'Hapus', onclick: () => this.put(0) }),
+        el('button', { className: 'btn', id: 'undo', textContent: 'Urungkan', onclick: () => this.undo() })));
+    this.paint();
+    if (!cur.done) say('Pilih kotak kosong, lalu angkanya');
+  },
+  valueAt(i) {
+    const k = this.spots.indexOf(i);
+    return k < 0 ? +cur.p.cells[i] : cur.v[k];
+  },
+  paint() {
+    const { n, solution } = cur.p, cells = board.firstChild.children, here = this.spots[cur.sel];
+    const near = new Set(this.lines.filter((l) => l.includes(here)).flatMap(([a, b, c]) => [a, (a + b) / 2, b, (b + c) / 2, c]));
+    [...cells].forEach((cell, i) => cell.classList.toggle('peer', near.has(i) && i !== here));
+    this.spots.forEach((i, k) => {
+      const v = cur.v[k], bad = showErrors() && v !== 0 && v !== solution[k];
+      cells[i].textContent = v || '';
+      cells[i].classList.toggle('bad', bad);
+      cells[i].classList.toggle('sel', k === cur.sel);
+      cells[i].tabIndex = k === cur.sel ? 0 : -1;
+      cells[i].setAttribute('aria-label', `Baris ${Math.floor(i / n) + 1} kolom ${i % n + 1}, ${v ? v + (bad ? ', salah' : '') : 'kosong'}`);
+    });
+    controls.querySelectorAll('.tiles .btn').forEach((b, k) => {
+      const same = this.tiles.slice(0, k).filter((v) => v === this.tiles[k]).length;
+      b.disabled = cur.v.filter((v) => v === this.tiles[k]).length > same;
+    });
+    $('#undo').disabled = !cur.undo.length || cur.done;
+    moved();
+  },
+  left: (v) => cur.p.pool.filter((x) => x === v).length - cur.v.filter((x) => x === v).length,
+  put(v) {
+    const k = cur.sel;
+    if (cur.done || cur.v[k] === v || (v && this.left(v) < 1)) return;
+    cur.undo.push([...cur.v]);
+    if (cur.undo.length > 60) cur.undo.shift();
+    cur.v[k] = v;
+    const wrong = v && showErrors() && v !== cur.p.solution[k];
+    sound(wrong ? 'bad' : 'tap');
+    say(wrong ? 'Belum pas, coba yang lain' : '');
+    const mine = this.lines.filter((l) => l.includes(this.spots[k]));
+    const full = mine.filter((l) => l.every((i) => this.valueAt(i)));
+    // Pindah ke kotak kosong berikutnya di hitungan yang sama.
+    if (v && !wrong) {
+      const next = mine.flat().map((i) => this.spots.indexOf(i)).find((j) => j >= 0 && !cur.v[j]);
+      if (next !== undefined) cur.sel = next;
+    }
+    this.after();
+    if (v && !wrong && !cur.done && showErrors()) this.praise(full);
+  },
+  /* Sorot hitungan yang baru saja lengkap dan benar. */
+  praise(lines) {
+    const right = lines.filter((l) => l.every((i) => { const k = this.spots.indexOf(i); return k < 0 || cur.v[k] === cur.p.solution[k]; }));
+    const cells = [...board.firstChild.children];
+    cells.forEach((c) => c.classList.remove('glow'));
+    if (!right.length) return;
+    void board.offsetWidth;
+    right.forEach(([a, b, c]) => [a, (a + b) / 2, b, (b + c) / 2, c].forEach((i) => cells[i].classList.add('glow')));
+    sound('good');
+    say(right.length > 1 ? 'Dua hitungan benar' : 'Hitungan benar');
+  },
+  after() {
+    this.paint();
+    save();
+    if (cur.v.includes(0)) return;
+    const wrong = cur.v.filter((v, k) => v !== cur.p.solution[k]).length;
+    if (wrong) say(mode.kind === 'vs' ? 'Masih ada kotak yang salah' : `${wrong} kotak masih salah`);
+    else win('Crossmath selesai', hintsUsed());
+  },
+  undo() {
+    if (cur.done || !cur.undo.length) return;
+    cur.v = cur.undo.pop();
+    say('');
+    this.paint();
+    save();
+  },
+  look() {
+    const wrong = cur.v.findIndex((v, k) => v && v !== cur.p.solution[k]);
+    const empty = (l) => l.filter((i) => !this.valueAt(i));
+    const line = this.lines.filter((l) => empty(l).length).sort((a, b) => empty(a).length - empty(b).length)[0];
+    if (wrong >= 0) cur.sel = wrong;
+    else cur.sel = this.spots.indexOf(empty(line)[0]);
+    this.paint();
+    say(wrong >= 0 ? 'Isi kotak ini belum pas' : empty(line).length === 1 ? 'Coba kotak ini, hitungannya tinggal kurang satu angka' : 'Coba mulai dari hitungan ini');
+    return true;
+  },
+  hint() {
+    const { solution } = cur.p;
+    let k = cur.sel;
+    if (cur.v[k] === solution[k]) k = cur.v.findIndex((v, j) => v !== solution[j]);
+    const v = solution[k];
+    cur.sel = k;
+    if (!this.left(v)) cur.v[cur.v.findIndex((x, j) => x === v && solution[j] !== v)] = 0; // Angkanya terpakai di tempat yang salah.
+    this.put(v);
+    if (!cur.done && cur.v.includes(0)) say(`Kotak itu ${v}`);
+  },
+  key(e) {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') return this.undo(), true;
+    if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    const { n } = cur.p, d = ARROWS[e.key];
+    if (d !== undefined) {
+      const at = (k) => [Math.floor(this.spots[k] / n), this.spots[k] % n], [r, c] = at(cur.sel);
+      const far = (k) => { const [y, x] = at(k), go = [r - y, x - c, y - r, c - x][d]; return go > 0 ? go + 3 * Math.abs(d % 2 ? y - r : x - c) : Infinity; };
+      const next = this.spots.map((_, k) => k).sort((a, b) => far(a) - far(b))[0];
+      if (far(next) < Infinity) cur.sel = next;
+      this.paint();
+      board.firstChild.children[this.spots[cur.sel]].focus();
+    } else if (/^\d$/.test(e.key)) this.type(e.key);
+    else if (['Backspace', 'Delete'].includes(e.key)) this.put(0);
+    else return false;
+    return true;
+  },
+  /* Angka dua digit: tunggu sebentar bila ketikan masih bisa berlanjut. */
+  type(digit) {
+    clearTimeout(this.typing);
+    this.typed = (this.typed ?? '') + digit;
+    const text = this.typed, game = cur;
+    const place = () => { this.typed = ''; if (cur === game && this.left(+text) > 0) this.put(+text); };
+    if (this.tiles.some((v) => this.left(v) > 0 && String(v) !== text && String(v).startsWith(text))) this.typing = setTimeout(place, 800);
+    else place();
+  },
+};
+
+const GAMES = { sudoku, crossmath, kata, rute };
 
 /* ---------- Alur halaman ---------- */
 async function load(fresh) {
@@ -900,14 +1059,16 @@ function drawBanners() {
 /* ---------- Lanjut di perangkat lain ---------- */
 /* Kemajuan ditulis di dalam tautan, di belakang tanda #, jadi tidak pernah terkirim ke server. */
 const DIGITS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-const RECORDS = ORDER.flatMap((g) => GAMES[g].levels.map((_, i) => `${g}:${i}`));
+const recordsOf = (g) => GAMES[g].levels.map((_, i) => `${g}:${i}`);
+const LINKED = [...ORDER, 'crossmath'], OLD_RECORDS = ORDER.flatMap(recordsOf), RECORDS = [...OLD_RECORDS, ...recordsOf('crossmath')];
 const checksum = (text) => [...text].reduce((sum, ch) => (sum * 31 + ch.charCodeAt()) % 46656, 7).toString(36).padStart(3, '0');
 
 function packProgress() {
   const { career, days, done, records, settings } = store;
   let stars = '';
   for (let level = 1; level <= LEVELS; level += 3) stars += DIGITS[starsOf(level) * 16 + starsOf(level + 1) * 4 + starsOf(level + 2)];
-  const numbers = [career.open, career.start, days.count, settings.wear + 1, ...ORDER.map((g) => done[g]?.total ?? 0), ...RECORDS.map((k) => Math.round(records[k] ?? 0))];
+  const numbers = [career.open, career.start, days.count, settings.wear + 1, ...ORDER.map((g) => done[g]?.total ?? 0), ...OLD_RECORDS.map((k) => Math.round(records[k] ?? 0)),
+    done.crossmath?.total ?? 0, ...recordsOf('crossmath').map((k) => Math.round(records[k] ?? 0))]; // Tambahan selalu di belakang, supaya tautan lama tetap terbaca.
   const text = `1.${stars.replace(/A+$/, '')}.${numbers.map((n) => n.toString(36)).join('.')}`;
   return `${text}.${checksum(text)}`;
 }
@@ -916,8 +1077,8 @@ function packProgress() {
 function unpackProgress(code) {
   const cut = code.lastIndexOf('.'), text = code.slice(0, cut);
   const [version, stars, ...rest] = text.split('.'), numbers = rest.map((n) => parseInt(n, 36));
-  if (version !== '1' || code.slice(cut + 1) !== checksum(text) || numbers.length !== 7 + RECORDS.length || !numbers.every((n) => n >= 0 && n < 1e9) || !/^[\w-]{0,167}$/.test(stars)) return null;
-  const got = { stars: {}, open: Math.max(1, Math.min(numbers[0], LEVELS)), start: Math.min(numbers[1], LEVELS), days: numbers[2], wear: numbers[3] - 1, done: numbers.slice(4, 7), records: numbers.slice(7) };
+  if (version !== '1' || code.slice(cut + 1) !== checksum(text) || ![7 + OLD_RECORDS.length, 8 + RECORDS.length].includes(numbers.length) || !numbers.every((n) => n >= 0 && n < 1e9) || !/^[\w-]{0,167}$/.test(stars)) return null;
+  const got = { stars: {}, open: Math.max(1, Math.min(numbers[0], LEVELS)), start: Math.min(numbers[1], LEVELS), days: numbers[2], wear: numbers[3] - 1, done: [...numbers.slice(4, 7), numbers[7 + OLD_RECORDS.length] ?? 0], records: [...numbers.slice(7, 7 + OLD_RECORDS.length), ...numbers.slice(8 + OLD_RECORDS.length)] };
   [...stars].forEach((ch, i) => [16, 4, 1].forEach((unit, k) => {
     const n = Math.floor(DIGITS.indexOf(ch) / unit) % 4, level = i * 3 + k + 1;
     if (n && level <= LEVELS) got.stars[level] = n;
@@ -932,7 +1093,7 @@ function mergeProgress(got) {
   career.open = Math.max(career.open, got.open);
   career.start ||= got.start;
   days.count = Math.max(days.count, got.days);
-  ORDER.forEach((g, i) => { if (got.done[i]) done[g] = { last: '', ...done[g], total: Math.max(done[g]?.total ?? 0, got.done[i]) }; });
+  LINKED.forEach((g, i) => { if (got.done[i]) done[g] = { last: '', ...done[g], total: Math.max(done[g]?.total ?? 0, got.done[i]) }; });
   RECORDS.forEach((k, i) => { if (got.records[i]) records[k] = Math.min(records[k] ?? Infinity, got.records[i]); });
   const won = ACCESSORIES.filter((a) => finished() >= a.need).length;
   settings.wear = Math.min(Math.max(settings.wear, got.wear), won - 1);
@@ -1261,7 +1422,7 @@ const Vs = {
     };
     const robot = s.players.some((p) => p.bot);
     const setup = el('section', { className: 'card' }, el('h2', { textContent: 'Permainan' }),
-      pick('Jenis', 'vs-game', ORDER.map((g) => [g, GAMES[g].title]), s.game, (game) => this.act('atur', { game, level: 0 })),
+      pick('Jenis', 'vs-game', Object.keys(GAMES).map((g) => [g, GAMES[g].title]), s.game, (game) => this.act('atur', { game, level: 0 })),
       pick('Tingkat', 'vs-level', GAMES[s.game].levels.map((t, i) => [i, t]), s.level, (level) => this.act('atur', { game: s.game, level })));
     const people = el('section', { className: 'card' }, el('h2', { textContent: `Pemain (${s.players.length} dari 4)` }), el('ol', { className: 'race' }, ...s.players.map((p, i) => {
       const li = this.row(p, i);
@@ -1381,7 +1542,7 @@ for (const k of ['big', 'sound', 'timer', 'errors', 'theme']) {
     store.settings[k] = input[prop];
     save();
     applySettings();
-    if (k === 'errors' && page === 'sudoku' && cur) sudoku.paint();
+    if (k === 'errors' && cur && ['sudoku', 'crossmath'].includes(page)) GAMES[page].paint();
   };
 }
 dark.addEventListener('change', applySettings);

@@ -213,6 +213,7 @@ fn bot_time(game: Game, level: &str, rng: &mut Rng) -> Duration {
         Game::Sudoku => [45, 150, 480, 1080][level.min(3)],
         Game::Kata => [60, 130, 270][level.min(2)],
         Game::Rute => [18, 45, 90][level.min(2)],
+        Game::Crossmath => [50, 130, 300][level.min(2)],
     };
     Duration::from_millis(seconds * 10 * (80 + rng.below(41) as u64))
 }
@@ -359,7 +360,7 @@ impl Lobby {
             }
         };
         let mut room = Room {
-            game: Game::ALL[rng.below(3)],
+            game: Game::ALL[rng.below(Game::ALL.len())],
             level: "0".into(),
             public,
             round: 0,

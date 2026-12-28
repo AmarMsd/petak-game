@@ -1,6 +1,7 @@
 //! Logika semua permainan. Tidak bergantung pada server atau tampilan.
 
 pub mod career;
+pub mod cross;
 pub mod limit;
 pub mod maze;
 pub mod puzzle;

@@ -12,8 +12,11 @@ pub const LEVELS: usize = 500;
 pub const WORLD: usize = 25;
 
 /// Permainan bergiliran supaya tidak membosankan. Urutan ini juga dipakai peta di `web/app.js`.
+/// Jangan diubah: isi level yang sudah dimainkan orang akan ikut berubah.
+const ORDER: [Game; 3] = [Game::Sudoku, Game::Kata, Game::Rute];
+
 pub fn game(level: usize) -> Game {
-    Game::ALL[(level - 1) % 3]
+    ORDER[(level - 1) % 3]
 }
 
 /// Kesulitan 0 sampai 1. Naik pelan dengan gelombang: tiap level kelima lebih ringan
@@ -76,6 +79,7 @@ pub fn generate(level: usize) -> Option<Puzzle> {
             let n = scale(d, (0.0, 1.0), 5.0, 18.0);
             Puzzle::Rute(maze::generate(maze::Spec { n }, &mut rng))
         }
+        Game::Crossmath => return None, // Tidak ada di `ORDER`.
     })
 }
 

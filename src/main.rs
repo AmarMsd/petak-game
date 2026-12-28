@@ -27,7 +27,7 @@ const MAX_BODY: usize = 4 * 1024;
 const MAX_CONNECTIONS: usize = 256;
 
 const HELP: &str = "\
-Petak: Sudoku, Cari Kata, dan Cari Rute
+Petak: Sudoku, Crossmath, Cari Kata, dan Cari Rute
 
 Pemakaian: petak [pilihan]
   --lan          izinkan HP atau tablet di Wi-Fi yang sama ikut bermain
