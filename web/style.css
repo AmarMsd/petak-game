@@ -220,7 +220,10 @@ dialog h2{font-size:1.5rem;line-height:1.2;margin-bottom:8px}
 #pop-text li{margin-bottom:8px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;border-bottom:1px solid var(--line);cursor:pointer}
 .opt input{width:24px;height:24px;flex:none;accent-color:var(--pen)}
-.opt select{min-height:44px;border:1px solid var(--rule);border-radius:10px;background:var(--page);padding:0 8px}
+.opt select{appearance:none;-webkit-appearance:none;min-width:160px;min-height:44px;padding:8px 44px 8px 16px;border:1px solid var(--rule);border-radius:10px;background:var(--page) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23858480' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center;cursor:pointer}
+.opt select:disabled{opacity:.6;cursor:default}
+.card .opt{min-height:64px}
+.card .opt:last-child{border-bottom:0}
 #move{width:100%;margin-top:20px}
 #settings form{margin-top:8px}
 .transfer{display:grid;gap:12px}
