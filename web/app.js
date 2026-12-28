@@ -1020,21 +1020,59 @@ const Vs = {
     this.panel();
     const me = state.players.find((p) => p.me);
     const mine = me.time !== null;
+    const over = state.phase === 'selesai';
+    controls.hidden = over || mine || me.gaveUp;
     if (mine && !this.told) {
       this.told = true;
       this.answer = null;
       sound('win');
       say('Jawaban benar');
-      const rank = 1 + state.players.filter((p) => p.time !== null && p.time < me.time).length;
-      if (rank === 1) confetti();
-      const best = this.record(state, me.time);
-      popup(rank === 1 ? 'Kamu tercepat' : `Kamu urutan ${rank}`,
-        `Waktu ${clock(Math.round(me.time / 1000))}${best}`, [['Lihat hasil'], ['Keluar ruang', () => { location.hash = 'tanding'; }]], mascot('happy'));
+      if (this.rank(me) === 1) confetti();
+      this.best = this.record(state, me.time);
+      if (!over) popup(this.rank(me) === 1 ? 'Kamu tercepat' : `Kamu urutan ${this.rank(me)}`,
+        `Waktu ${clock(Math.round(me.time / 1000))}${this.best}. Pemain lain masih bermain`, [['Tunggu hasil akhir'], ['Keluar ruang', () => { location.hash = 'tanding'; }]], mascot('happy'));
     } else if ((state.phase === 'selesai' || me.gaveUp) && !mine && cur && !cur.done) {
       cur.done = true;
       say(me.gaveUp ? 'Kamu berhenti di ronde ini' : 'Waktu ronde habis');
     }
+    if (over) this.result(me);
   },
+
+  rank(me) {
+    return 1 + this.state.players.filter((p) => p.time !== null && p.time < me.time).length;
+  },
+
+  /* Hasil akhir, muncul sekali begitu semua selesai. Ajakan pemain lain diperbarui di tempat. */
+  result(me) {
+    const want = this.state.players.filter((p) => p.ready && !p.me).map((p) => playerName(p.name));
+    const invite = want.length ? `${want.join(' dan ')} mau main lagi` : '';
+    if (this.ended) {
+      if (this.invite.textContent !== invite) this.invite.textContent = invite;
+      return;
+    }
+    this.ended = true;
+    this.invite = el('p', { textContent: invite });
+    this.invite.setAttribute('role', 'status');
+    const list = el('ol', { className: 'race' }, ...this.standing().map(([p, i]) => {
+      const li = this.row(p, i);
+      li.append(el('span', { className: 'num', textContent: this.score(p) }));
+      return li;
+    }));
+    const first = me.time !== null && this.rank(me) === 1;
+    popup(me.time === null ? 'Ronde selesai' : first ? 'Kamu tercepat' : `Kamu urutan ${this.rank(me)}`,
+      el('div', {}, ...(this.best ? [el('p', { textContent: `Waktu ${clock(Math.round(me.time / 1000))}${this.best}` })] : []), list, this.invite),
+      this.onward(me), mascot(me.time === null ? 'calm' : 'happy'));
+  },
+
+  /* Langkah setelah ronde: tuan rumah juga bisa mengganti permainan. */
+  onward(me) {
+    return [['Main lagi', () => this.act('siap')], ...(me.host ? [['Ganti permainan', () => this.act('lagi')]] : []), ['Keluar ruang', () => { location.hash = 'tanding'; }]];
+  },
+
+  standing() {
+    return this.state.players.map((p, i) => [p, i]).sort(([a], [b]) => (a.time ?? Infinity) - (b.time ?? Infinity) || b.progress - a.progress);
+  },
+  score: (p) => p.time !== null ? clock(Math.round(p.time / 1000)) : p.gaveUp ? 'berhenti' : p.away ? 'terputus' : `${p.progress}%`,
 
   /* Bandingkan dengan diri sendiri, bukan hanya dengan lawan. */
   record(state, time) {
@@ -1051,7 +1089,9 @@ const Vs = {
 
   begin(state) {
     this.round = state.round;
-    this.told = false;
+    this.told = this.ended = false;
+    this.best = '';
+    controls.hidden = false;
     this.answer = null;
     page = state.game;
     mode = { kind: 'vs' };
@@ -1090,15 +1130,17 @@ const Vs = {
 
   panel() {
     const { players, phase } = this.state, me = players.find((p) => p.me);
-    const order = players.map((p, i) => [p, i]);
-    if (phase === 'selesai') order.sort(([a], [b]) => (a.time ?? Infinity) - (b.time ?? Infinity) || b.progress - a.progress);
+    const order = phase === 'selesai' ? this.standing() : players.map((p, i) => [p, i]);
     const list = el('ol', { className: 'race' }, ...order.map(([p, i]) => {
       const li = this.row(p, i);
-      li.append(el('span', { className: 'num', textContent: p.time !== null ? clock(Math.round(p.time / 1000)) : p.gaveUp ? 'berhenti' : p.away ? 'terputus' : `${p.progress}%` }), meter(p.progress / 100, `Kemajuan ${p.bot ? 'robot' : playerName(p.name)}`));
+      li.append(el('span', { className: 'num', textContent: this.score(p) }), meter(p.progress / 100, `Kemajuan ${p.bot ? 'robot' : playerName(p.name)}`));
       return li;
     }));
     const foot = el('div', { className: 'row' });
-    if (phase === 'selesai') foot.append(el('button', { className: 'btn main', textContent: 'Main lagi', onclick: () => this.act('lagi') }));
+    if (phase === 'selesai') {
+      if (me.ready) foot.append(el('p', { textContent: `Menunggu ${players.filter((p) => !p.bot && !p.ready).map((p) => playerName(p.name)).join(' dan ')} setuju main lagi` }));
+      foot.append(...this.onward(me).slice(me.ready ? 1 : 0).map(([label, run]) => el('button', { className: label === 'Main lagi' ? 'btn main' : 'btn', textContent: label, onclick: run })));
+    }
     else if (me.time === null && !me.gaveUp && cur) foot.append(el('button', { className: 'btn', textContent: 'Berhenti', onclick: () => popup('Berhenti di ronde ini?', 'Kamu tetap di ruang dan bisa ikut ronde berikutnya', [['Lanjut main'], ['Berhenti', () => this.act('cukup')]]) }));
     if (phase !== 'selesai' && (me.time !== null || me.gaveUp)) foot.append(el('p', { textContent: 'Menunggu pemain lain' }));
     // Selama bermain sapaan disembunyikan supaya perhatian tetap ke soal.
@@ -1183,6 +1225,7 @@ function display(name) {
     $('[data-act=ulang]').hidden = kind !== 'karier';
     board.replaceChildren();
     controls.replaceChildren();
+    controls.hidden = false;
     $('#panel').replaceChildren();
     drawLevels();
     mood('calm');

@@ -214,6 +214,8 @@ dialog h2{font-size:1.5rem;line-height:1.2;margin-bottom:8px}
 #pop-art .stars path:nth-child(3){animation-delay:.65s}
 #pop-text .meter{margin:16px 0 8px}
 #pop-text{margin-bottom:24px;color:var(--text-2)}
+#pop-text .race{margin:16px 0 8px}
+#pop-text .race li{margin:0}
 #pop-text ul{margin:0;padding-left:20px}
 #pop-text li{margin-bottom:8px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px;border-bottom:1px solid var(--line);cursor:pointer}

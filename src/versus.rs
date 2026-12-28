@@ -36,6 +36,8 @@ struct Player {
     progress: u8,
     finish: Option<Duration>,
     gave_up: bool,
+    /// Ingin langsung bermain lagi setelah ronde selesai.
+    ready: bool,
     seen: Instant,
     sticker: (u8, u32),
     sticker_at: Option<Instant>,
@@ -56,6 +58,7 @@ impl Player {
             progress: 0,
             finish: None,
             gave_up: false,
+            ready: false,
             seen: now,
             sticker: (0, 0),
             sticker_at: None,
@@ -93,10 +96,32 @@ impl Room {
         self.round += 1;
         self.start = Some(now + COUNTDOWN);
         for p in &mut self.players {
-            (p.progress, p.finish, p.gave_up) = (0, None, false);
+            (p.progress, p.finish, p.gave_up, p.ready) = (0, None, false, false);
             if p.bot.is_some() {
                 p.bot = Some(bot_time(self.game, &self.level, &mut rng));
             }
+        }
+    }
+
+    /// Kembali ke ruang tunggu, misalnya untuk mengganti permainan.
+    fn reopen(&mut self, now: Instant) {
+        self.start = None;
+        self.puzzle = None;
+        self.public = false;
+        self.players.retain(|p| !p.absent(GONE, now));
+        self.players.iter_mut().for_each(|p| p.ready = false);
+    }
+
+    /// Mulai ronde baru begitu semua yang masih ada setuju.
+    fn rematch(&mut self, now: Instant) {
+        let here: Vec<_> = self.humans().filter(|p| !p.absent(GONE, now)).collect();
+        let agreed = !here.is_empty() && here.iter().all(|p| p.ready);
+        if !agreed || !self.ended(now) {
+            return;
+        }
+        self.reopen(now);
+        if self.players.len() >= 2 {
+            self.begin(now);
         }
     }
 
@@ -151,7 +176,7 @@ impl Room {
                     _ => (p.progress, p.finish),
                 };
                 format!(
-                    r#"{{"name":{},"me":{},"host":{},"bot":{},"progress":{},"time":{},"gaveUp":{},"away":{},"sticker":[{},{}]}}"#,
+                    r#"{{"name":{},"me":{},"host":{},"bot":{},"progress":{},"time":{},"gaveUp":{},"ready":{},"away":{},"sticker":[{},{}]}}"#,
                     p.name,
                     p.token == token,
                     host == Some(p.token.as_str()),
@@ -159,6 +184,7 @@ impl Room {
                     progress,
                     finish.map_or("null".into(), |t| t.as_millis().to_string()),
                     p.gave_up,
+                    p.ready,
                     p.absent(AWAY, now),
                     p.sticker.0,
                     p.sticker.1
@@ -291,12 +317,11 @@ impl Lobby {
                 room.begin(now);
             }
             "cukup" => room.players[me].gave_up = room.players[me].finish.is_none(),
-            "lagi" if room.ended(now) => {
-                room.start = None;
-                room.puzzle = None;
-                room.public = false;
-                room.players.retain(|p| !p.absent(GONE, now));
+            "siap" => {
+                let over = room.ended(now);
+                room.players[me].ready = over;
             }
+            "lagi" if room.ended(now) => room.reopen(now),
             "lagi" => {}
             "sapa" => {
                 let p = &mut room.players[me];
@@ -317,6 +342,7 @@ impl Lobby {
             }
             _ => return Err((404, "Permintaan tidak dikenal")),
         }
+        room.rematch(now);
         let have = number(params, "have").unwrap_or(0);
         Ok(room.to_json(code, token, have, now))
     }
@@ -482,6 +508,32 @@ mod tests {
         assert!(send(&mut l, &b, "lagi", &[], t)
             .unwrap()
             .contains(r#""phase":"tunggu""#));
+    }
+
+    #[test]
+    fn rematch_starts_when_everyone_present_agrees() {
+        for b_leaves in [false, true] {
+            let (mut l, t) = (Lobby::default(), Instant::now());
+            let a = enter(&mut l, "buat", "", t).unwrap();
+            let b = enter(&mut l, "gabung", &a.code, t).unwrap();
+            send(&mut l, &a, "mulai", &[], t).unwrap();
+            let early = send(&mut l, &a, "siap", &[], t).unwrap();
+            assert!(!early.contains(r#""ready":true"#), "ronde belum selesai");
+            let t = t + COUNTDOWN;
+            send(&mut l, &a, "cukup", &[], t).unwrap();
+            send(&mut l, &b, "cukup", &[], t).unwrap();
+            let one = send(&mut l, &a, "siap", &[], t).unwrap();
+            assert!(one.contains(r#""phase":"selesai""#) && one.contains(r#""ready":true"#));
+            if b_leaves {
+                send(&mut l, &b, "keluar", &[], t).unwrap();
+                let alone = send(&mut l, &a, "kabar", &[], t).unwrap();
+                assert!(alone.contains(r#""phase":"tunggu""#), "tinggal sendirian");
+            } else {
+                let both = send(&mut l, &b, "siap", &[], t).unwrap();
+                assert!(both.contains(r#""phase":"main""#) && both.contains(r#""round":2"#));
+                assert!(!both.contains(r#""ready":true"#));
+            }
+        }
     }
 
     #[test]
