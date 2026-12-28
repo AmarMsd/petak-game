@@ -1033,7 +1033,7 @@ const Vs = {
         `Waktu ${clock(Math.round(me.time / 1000))}${this.best}. Pemain lain masih bermain`, [['Tunggu hasil akhir'], ['Keluar ruang', () => { location.hash = 'tanding'; }]], mascot('happy'));
     } else if ((state.phase === 'selesai' || me.gaveUp) && !mine && cur && !cur.done) {
       cur.done = true;
-      say(me.gaveUp ? 'Kamu berhenti di ronde ini' : 'Waktu ronde habis');
+      say(me.gaveUp ? 'Kamu menyerah di ronde ini' : 'Waktu ronde habis');
     }
     if (over) this.result(me);
   },
@@ -1072,7 +1072,7 @@ const Vs = {
   standing() {
     return this.state.players.map((p, i) => [p, i]).sort(([a], [b]) => (a.time ?? Infinity) - (b.time ?? Infinity) || b.progress - a.progress);
   },
-  score: (p) => p.time !== null ? clock(Math.round(p.time / 1000)) : p.gaveUp ? 'berhenti' : p.away ? 'terputus' : `${p.progress}%`,
+  score: (p) => p.time !== null ? clock(Math.round(p.time / 1000)) : p.gaveUp ? 'menyerah' : p.away ? 'terputus' : `${p.progress}%`,
 
   /* Bandingkan dengan diri sendiri, bukan hanya dengan lawan. */
   record(state, time) {
@@ -1141,7 +1141,7 @@ const Vs = {
       if (me.ready) foot.append(el('p', { textContent: `Menunggu ${players.filter((p) => !p.bot && !p.ready).map((p) => playerName(p.name)).join(' dan ')} setuju main lagi` }));
       foot.append(...this.onward(me).slice(me.ready ? 1 : 0).map(([label, run]) => el('button', { className: label === 'Main lagi' ? 'btn main' : 'btn', textContent: label, onclick: run })));
     }
-    else if (me.time === null && !me.gaveUp && cur) foot.append(el('button', { className: 'btn', textContent: 'Berhenti', onclick: () => popup('Berhenti di ronde ini?', 'Kamu tetap di ruang dan bisa ikut ronde berikutnya', [['Lanjut main'], ['Berhenti', () => this.act('cukup')]]) }));
+    else if (me.time === null && !me.gaveUp && cur) foot.append(el('button', { className: 'btn', textContent: 'Menyerah', onclick: () => popup('Menyerah di ronde ini?', 'Kamu tetap di ruang dan bisa ikut ronde berikutnya', [['Lanjut main'], ['Menyerah', () => this.act('cukup')]]) }));
     if (phase !== 'selesai' && (me.time !== null || me.gaveUp)) foot.append(el('p', { textContent: 'Menunggu pemain lain' }));
     // Selama bermain sapaan disembunyikan supaya perhatian tetap ke soal.
     this.swap($('#panel'), list, foot, ...(phase === 'selesai' || me.time !== null || me.gaveUp ? [this.greetings()] : []));
